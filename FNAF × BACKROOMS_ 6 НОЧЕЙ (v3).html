@@ -1,0 +1,2326 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FNAF × BACKROOMS: 6 НОЧЕЙ (v3)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      margin: 0;
+      padding: 0;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #050608;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      touch-action: none;
+    }
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+    }
+    .panel {
+      background: linear-gradient(145deg, rgba(14, 17, 25, 0.92), rgba(7, 9, 14, 0.96));
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+      border-radius: 12px;
+    }
+    .hidden { display: none !important; }
+    button {
+      cursor: pointer;
+      border: none;
+      color: inherit;
+      font: inherit;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    button:active { transform: scale(0.96); }
+
+    /* Top Compact HUD */
+    #topHud {
+      position: fixed;
+      top: 8px;
+      left: 8px;
+      right: 8px;
+      z-index: 14;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+      flex-wrap: wrap;
+    }
+    .hudGroup {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+    }
+    .statPill {
+      padding: 5px 9px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .barWrap {
+      width: 40px;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 4px;
+      padding: 1.5px;
+      overflow: hidden;
+    }
+    .barFill {
+      height: 100%;
+      width: 100%;
+      border-radius: 2px;
+      transition: width 0.15s linear, background 0.2s;
+    }
+    .hudBtn {
+      padding: 6px 8px;
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .hudBtn.active {
+      border-color: #facc15;
+      color: #fef08a;
+    }
+
+    /* Compact Non-Blocking Minimap */
+    #radarBox {
+      position: fixed;
+      top: 50px;
+      left: 8px;
+      z-index: 12;
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(6, 8, 13, 0.76);
+      pointer-events: none;
+    }
+    #radarCanvas {
+      display: block;
+      width: 92px;
+      height: 92px;
+      border-radius: 7px;
+      pointer-events: none;
+    }
+
+    /* Crosshair */
+    #crosshair {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 6px;
+      height: 6px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.58);
+      box-shadow: 0 0 6px #000;
+      z-index: 8;
+      pointer-events: none;
+    }
+
+    /* Toast Banner */
+    #toastBanner {
+      position: fixed;
+      top: 52px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 18;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #fef08a;
+      border-color: rgba(250, 204, 21, 0.55);
+      pointer-events: none;
+      text-align: center;
+      max-width: 88vw;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    /* Directional Visual Threat Indicators (Edge Glows + Arrows) */
+    .edgeThreat {
+      position: fixed;
+      z-index: 10;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.12s linear;
+    }
+    #edgeLeft {
+      top: 0; bottom: 0; left: 0; width: 44px;
+      background: linear-gradient(90deg, rgba(239, 68, 68, 0.72), transparent);
+      display: flex; align-items: center; justify-content: flex-start; padding-left: 8px;
+      font-size: 20px; font-weight: 900; color: #fecaca;
+    }
+    #edgeRight {
+      top: 0; bottom: 0; right: 0; width: 44px;
+      background: linear-gradient(270deg, rgba(239, 68, 68, 0.72), transparent);
+      display: flex; align-items: center; justify-content: flex-end; padding-right: 8px;
+      font-size: 20px; font-weight: 900; color: #fecaca;
+    }
+    #edgeTop {
+      top: 0; left: 0; right: 0; height: 40px;
+      background: linear-gradient(180deg, rgba(239, 68, 68, 0.65), transparent);
+      display: flex; align-items: flex-start; justify-content: center; padding-top: 6px;
+      font-size: 15px; font-weight: 900; color: #fecaca;
+    }
+    #edgeBottom {
+      bottom: 0; left: 0; right: 0; height: 54px;
+      background: linear-gradient(0deg, rgba(239, 68, 68, 0.8), transparent);
+      display: flex; align-items: flex-end; justify-content: center; padding-bottom: 10px;
+      font-size: 13px; font-weight: 900; color: #fff; text-shadow: 0 2px 6px #000;
+    }
+
+    /* Close-Range Red Static Vignette */
+    #dangerVignette {
+      position: fixed;
+      inset: 0;
+      z-index: 9;
+      pointer-events: none;
+      opacity: 0;
+      background:
+        radial-gradient(circle, transparent 42%, rgba(220, 38, 38, 0.72) 100%),
+        repeating-linear-gradient(0deg, rgba(255,255,255,0.06) 0px, rgba(255,255,255,0.06) 1px, transparent 1px, transparent 3px);
+      transition: opacity 0.1s linear;
+    }
+
+    /* Office Door Threat Badges */
+    #threatLeft, #threatRight {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 12;
+      padding: 6px 9px;
+      border-radius: 10px;
+      background: rgba(220, 38, 38, 0.88);
+      border: 1px solid #fca5a5;
+      font-size: 11px;
+      font-weight: 900;
+      pointer-events: none;
+      animation: pulseThreat 0.65s infinite alternate;
+    }
+    #threatLeft { left: 10px; }
+    #threatRight { right: 10px; }
+    @keyframes pulseThreat {
+      from { opacity: 0.45; transform: translateY(-50%) scale(0.96); }
+      to { opacity: 1; transform: translateY(-50%) scale(1.04); }
+    }
+
+    /* Office Door Controls (Bottom Center) */
+    #doorControls {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+    .doorBtn {
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 11.5px;
+      font-weight: 900;
+      min-width: 108px;
+      text-align: center;
+      border: 1.5px solid rgba(255,255,255,0.2);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.55);
+    }
+    .doorBtn.closed {
+      background: linear-gradient(145deg, rgba(220, 38, 38, 0.9), rgba(153, 27, 27, 0.96));
+      border-color: #fca5a5;
+      color: #fff;
+    }
+    .doorBtn.open {
+      background: linear-gradient(145deg, rgba(16, 185, 129, 0.25), rgba(15, 23, 42, 0.92));
+      border-color: #34d399;
+      color: #a7f3d0;
+    }
+
+    /* Mobile Touch Controls */
+    #touchLayer {
+      position: fixed;
+      inset: 0;
+      z-index: 14;
+      pointer-events: none;
+    }
+    #joyZone {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      width: 126px;
+      height: 126px;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #joyBase {
+      width: 104px;
+      height: 104px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.26);
+      background: rgba(15, 23, 42, 0.42);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #joyStick {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: rgba(250, 204, 21, 0.88);
+      border: 2px solid #fff;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.5);
+    }
+    #touchRightBtns {
+      position: fixed;
+      bottom: 18px;
+      right: 16px;
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: flex-end;
+    }
+    .tRoundBtn {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      font-size: 10px;
+      font-weight: 900;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    /* Jumpscare Overlay */
+    #jumpscareOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 28;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle, rgba(220,38,38,0.3) 20%, rgba(127,29,29,0.96) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.08s;
+    }
+
+    /* Modals */
+    .modalBackdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(4, 6, 10, 0.9);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+    .modalCard {
+      width: 100%;
+      max-width: 720px;
+      max-height: 94vh;
+      overflow-y: auto;
+      padding: 18px;
+      border-radius: 20px;
+      border: 1px solid rgba(250, 204, 21, 0.38);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
+    }
+
+    /* 8-Map Selection Grid */
+    .mapGrid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 10px 0 12px;
+    }
+    @media (max-width: 560px) {
+      .mapGrid { grid-template-columns: 1fr; }
+    }
+    .mapCard {
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .mapCard:hover { background: rgba(255, 255, 255, 0.08); }
+    .mapCard.selected {
+      background: rgba(250, 204, 21, 0.12);
+      border-color: #facc15;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.22);
+    }
+    .mapHeader {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .mapTitle {
+      font-size: 12.5px;
+      font-weight: 900;
+      color: #f8fafc;
+    }
+    .diffBadge {
+      font-size: 10px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+    .mapMeta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 11px;
+      color: #cbd5e1;
+      font-weight: 700;
+    }
+
+    .primaryBtn {
+      width: 100%;
+      padding: 13px;
+      border-radius: 13px;
+      background: linear-gradient(90deg, #facc15, #f59e0b);
+      color: #090b10;
+      font-weight: 900;
+      font-size: 15px;
+      letter-spacing: 0.4px;
+    }
+    .dangerBtn {
+      width: 100%;
+      padding: 13px;
+      border-radius: 13px;
+      background: linear-gradient(90deg, #ef4444, #dc2626);
+      color: #fff;
+      font-weight: 900;
+      font-size: 15px;
+    }
+    .sliderBox {
+      margin: 10px 0;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #facc15;
+      margin-top: 5px;
+      cursor: pointer;
+    }
+    .rulesMini {
+      font-size: 11.5px;
+      color: #cbd5e1;
+      line-height: 1.45;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 11px;
+      padding: 9px 11px;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="gameCanvas"></canvas>
+  <div id="crosshair"></div>
+  <div id="dangerVignette"></div>
+  <div id="toastBanner" class="panel"></div>
+
+  <!-- Directional Edge Threat Indicators -->
+  <div id="edgeLeft" class="edgeThreat">◀</div>
+  <div id="edgeRight" class="edgeThreat">▶</div>
+  <div id="edgeTop" class="edgeThreat">▲</div>
+  <div id="edgeBottom" class="edgeThreat">⚠️ СЗАДИ!</div>
+
+  <!-- Office Door Threat Badges -->
+  <div id="threatLeft" class="hidden">⚠️ ЛЕВАЯ ДВЕРЬ!</div>
+  <div id="threatRight" class="hidden">⚠️ ПРАВАЯ ДВЕРЬ!</div>
+
+  <!-- Jumpscare Overlay -->
+  <div id="jumpscareOverlay">
+    <svg width="240" height="240" viewBox="0 0 200 200">
+      <circle cx="100" cy="100" r="90" fill="#050507" stroke="#ef4444" stroke-width="4" />
+      <path d="M40 50 Q100 10 160 50 Q180 120 140 175 Q100 195 60 175 Q20 120 40 50Z" fill="#09090d" />
+      <circle cx="72" cy="84" r="14" fill="#ef4444" />
+      <circle cx="128" cy="84" r="14" fill="#ef4444" />
+      <circle cx="72" cy="84" r="5" fill="#fff" />
+      <circle cx="128" cy="84" r="5" fill="#fff" />
+      <path d="M62 135 Q100 165 138 135 Q100 120 62 135Z" fill="#dc2626" />
+    </svg>
+  </div>
+
+  <!-- HUD -->
+  <div id="hudLayer" class="hidden">
+    <div id="topHud">
+      <div class="hudGroup">
+        <div class="statPill panel">
+          <span id="hudNightLbl" style="color:#f87171;">🌙 НОЧЬ 1/6</span>
+          <span id="hudClock" style="color:#fef08a;">00:00</span>
+        </div>
+
+        <div class="statPill panel" title="Заряд генератора дверей">
+          <span style="color:#38bdf8;">⚡</span>
+          <div class="barWrap"><div id="doorBatFill" class="barFill" style="background:#38bdf8;"></div></div>
+          <span id="hudDoorPct" style="color:#7dd3fc;">100%</span>
+        </div>
+
+        <div class="statPill panel" title="Заряд фонарика (2%/сек)">
+          <span style="color:#facc15;">🔦</span>
+          <div class="barWrap"><div id="flashBatFill" class="barFill" style="background:#facc15;"></div></div>
+          <span id="hudFlashPct" style="color:#fef08a;">100%</span>
+        </div>
+      </div>
+
+      <div class="hudGroup">
+        <button id="btnMap" class="hudBtn panel">🗺️ [M]</button>
+        <button id="btnTouchMode" class="hudBtn panel">📱 ТАЧ</button>
+        <button id="btnAudio" class="hudBtn panel active">🔊</button>
+        <button id="btnPause" class="hudBtn panel">❚❚</button>
+      </div>
+    </div>
+
+    <!-- Non-blocking Fog-of-War Minimap -->
+    <div id="radarBox" class="hidden">
+      <canvas id="radarCanvas" width="92" height="92"></canvas>
+    </div>
+
+    <!-- Office Blast Door Buttons (Bottom Center) -->
+    <div id="doorControls">
+      <button id="btnLeftDoor" class="doorBtn open">🚪 ЛЕВ [Q]<br><span style="font-size:10px;">ОТКРЫТА</span></button>
+      <button id="btnRightDoor" class="doorBtn open">🚪 ПРАВ [E]<br><span style="font-size:10px;">ОТКРЫТА</span></button>
+    </div>
+
+    <!-- Mobile Touch Controls -->
+    <div id="touchLayer" class="hidden">
+      <div id="joyZone">
+        <div id="joyBase"><div id="joyStick"></div></div>
+      </div>
+      <div id="touchRightBtns">
+        <button id="tSprint" class="tRoundBtn panel" style="color:#38bdf8;">⚡<br>БЕГ</button>
+        <button id="tFlash" class="tRoundBtn panel" style="color:#facc15;">🔦<br>СВЕТ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- START / PAUSE MODAL -->
+  <div id="menuModal" class="modalBackdrop">
+    <div class="modalCard panel">
+      <div style="font-size:11px;font-weight:800;color:#f87171;letter-spacing:1.2px;">PURE FNAF SURVIVAL • 6 НОЧЕЙ • 3D ЗВУК</div>
+      <h1 style="font-size:23px;font-weight:900;margin:3px 0 8px;line-height:1.15;">
+        FNAF × BACKROOMS: <span style="color:#facc15;">6 НОЧЕЙ (v3)</span>
+      </h1>
+
+      <div class="rulesMini">
+        <b>Цель:</b> Пережить <b>все 6 ночей</b> (выхода и ключ-карт нет). Ночью <b>(00:00–06:00)</b> держи гермодвери <b>[Q]/[E]</b> в Офисе. Утром <b>(06:00–12:00)</b> выходи в лабиринт за голубыми <b>аккумуляторами ⚡ (+55%)</b> и жёлтыми <b>батарейками 🔦 (+45%)</b> — они восстанавливаются со временем. Свети фонариком (2%/сек) на Бактерию, чтобы отпугнуть её!
+      </div>
+
+      <div style="font-size:11px;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:0.6px;">
+        Выбери карту (8 уровней сложности):
+      </div>
+      <div id="mapGrid" class="mapGrid"></div>
+
+      <div class="sliderBox">
+        <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;">
+          <span>🎯 Чувствительность камеры</span>
+          <span id="sensLabel" style="color:#facc15;">0.55×</span>
+        </div>
+        <input id="sensSlider" type="range" min="0.2" max="1.5" step="0.05" value="0.55" />
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <button id="btnStart" class="primaryBtn">▶ НАЧАТЬ НОЧЬ 1</button>
+        <button id="btnResume" class="hidden panel" style="padding:13px 16px;font-weight:900;font-size:14px;color:#34d399;border-color:#10b981;">
+          ПРОДОЛЖИТЬ
+        </button>
+      </div>
+
+      <div style="margin-top:9px;font-size:11px;color:#94a3b8;text-align:center;">
+        ПК: <b>WASD</b> — ход, <b>Shift</b> — бег, <b>Q / E</b> — двери, <b>F</b> — свет, <b>M</b> — карта • Телефон: стик + свайп
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER MODAL -->
+  <div id="gameOverModal" class="modalBackdrop hidden">
+    <div class="modalCard panel" style="text-align:center;max-width:440px;border-color:rgba(239,68,68,0.6);">
+      <div style="font-size:40px;margin-bottom:4px;">👁️‍🗨️</div>
+      <div style="font-size:11px;font-weight:800;color:#f87171;letter-spacing:1.2px;">ВАС ПОЙМАЛА БАКТЕРИЯ</div>
+      <h2 style="font-size:26px;font-weight:900;margin:4px 0 8px;color:#fecaca;">ИГРА ОКОНЧЕНА</h2>
+      <p id="goStats" style="font-size:12.5px;color:#cbd5e1;margin-bottom:16px;line-height:1.45;"></p>
+      <div style="display:flex;gap:8px;">
+        <button id="btnRestartGO" class="dangerBtn">🔄 ЕЩЁ РАЗ</button>
+        <button id="btnMenuGO" class="panel" style="padding:13px 16px;font-weight:800;font-size:13px;">КАРТЫ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VICTORY MODAL -->
+  <div id="victoryModal" class="modalBackdrop hidden">
+    <div class="modalCard panel" style="text-align:center;max-width:460px;border-color:rgba(16,185,129,0.6);">
+      <div style="font-size:44px;margin-bottom:4px;">🏆🌅</div>
+      <div style="font-size:11px;font-weight:800;color:#34d399;letter-spacing:1.2px;">06:00 • НОЧЬ 6 ЗАВЕРШЕНА</div>
+      <h2 style="font-size:24px;font-weight:900;margin:4px 0 8px;">ВЫ ПЕРЕЖИЛИ ВСЕ 6 НОЧЕЙ!</h2>
+      <div id="winMapName" style="font-size:12px;color:#facc15;font-weight:800;margin-bottom:12px;"></div>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:16px;">
+        <div class="panel" style="padding:10px;">
+          <div style="font-size:10px;color:#94a3b8;font-weight:700;">ОБЩЕЕ ВРЕМЯ</div>
+          <div id="winTime" style="font-size:19px;font-weight:900;color:#38bdf8;margin-top:2px;">07:20</div>
+        </div>
+        <div class="panel" style="padding:10px;">
+          <div style="font-size:10px;color:#94a3b8;font-weight:700;">АККУМУЛЯТОРОВ ⚡</div>
+          <div id="winAccs" style="font-size:19px;font-weight:900;color:#34d399;margin-top:2px;">6</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button id="btnRestartWin" class="primaryBtn">🔄 СНОВА</button>
+        <button id="btnMenuWin" class="panel" style="padding:13px 16px;font-weight:800;font-size:13px;">КАРТЫ</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =====================================================================
+      // 1. 8 SELECTABLE MAPS CONFIGURATION
+      // =====================================================================
+      const MAPS = [
+        {
+          id: 'level0_novice',
+          name: 'Уровень 0: Офис Стажёра',
+          size: 15,
+          diffLabel: 'Новичок',
+          diffBg: 'rgba(16, 185, 129, 0.22)',
+          diffColor: '#34d399',
+          monsters: 2,
+          theme: 'backrooms_clean',
+          monSpeedNight: 1.75,
+          monSpeedMorning: 1.15,
+          burnTime: 0.34,
+          fleeDur: 8.5,
+          doorDrainBase: 0.12,
+          doorDrainClosed: 0.95,
+          accCount: 4,
+          batCount: 4,
+          pulseAlarm: false
+        },
+        {
+          id: 'level0_easy',
+          name: 'Уровень 0: Закулисье',
+          size: 19,
+          diffLabel: 'Лёгкая',
+          diffBg: 'rgba(132, 204, 22, 0.22)',
+          diffColor: '#a3e635',
+          monsters: 2,
+          theme: 'backrooms_aged',
+          monSpeedNight: 1.9,
+          monSpeedMorning: 1.25,
+          burnTime: 0.38,
+          fleeDur: 7.6,
+          doorDrainBase: 0.14,
+          doorDrainClosed: 1.05,
+          accCount: 4,
+          batCount: 5,
+          pulseAlarm: false
+        },
+        {
+          id: 'fnaf_pizzeria',
+          name: 'Пиццерия Охраны',
+          size: 21,
+          diffLabel: 'Средняя',
+          diffBg: 'rgba(250, 204, 21, 0.22)',
+          diffColor: '#facc15',
+          monsters: 3,
+          theme: 'pizzeria',
+          monSpeedNight: 2.05,
+          monSpeedMorning: 1.35,
+          burnTime: 0.42,
+          fleeDur: 7.0,
+          doorDrainBase: 0.16,
+          doorDrainClosed: 1.15,
+          accCount: 5,
+          batCount: 5,
+          pulseAlarm: false
+        },
+        {
+          id: 'level1_concrete',
+          name: 'Уровень 1: Бетонный Склад',
+          size: 23,
+          diffLabel: 'Сложная',
+          diffBg: 'rgba(249, 115, 22, 0.22)',
+          diffColor: '#fb923c',
+          monsters: 4,
+          theme: 'concrete',
+          monSpeedNight: 2.18,
+          monSpeedMorning: 1.45,
+          burnTime: 0.46,
+          fleeDur: 6.4,
+          doorDrainBase: 0.19,
+          doorDrainClosed: 1.25,
+          accCount: 5,
+          batCount: 6,
+          pulseAlarm: false
+        },
+        {
+          id: 'level37_poolrooms',
+          name: 'Уровень 37: Бассейны (Poolrooms)',
+          size: 25,
+          diffLabel: 'Сложная+',
+          diffBg: 'rgba(6, 182, 212, 0.22)',
+          diffColor: '#22d3ee',
+          monsters: 4,
+          theme: 'poolrooms',
+          monSpeedNight: 2.26,
+          monSpeedMorning: 1.5,
+          burnTime: 0.48,
+          fleeDur: 6.0,
+          doorDrainBase: 0.21,
+          doorDrainClosed: 1.32,
+          accCount: 6,
+          batCount: 6,
+          pulseAlarm: false
+        },
+        {
+          id: 'level2_catacombs',
+          name: 'Уровень 2: Древние Катакомбы',
+          size: 27,
+          diffLabel: 'Очень сложная',
+          diffBg: 'rgba(239, 68, 68, 0.22)',
+          diffColor: '#f87171',
+          monsters: 5,
+          theme: 'catacombs',
+          monSpeedNight: 2.38,
+          monSpeedMorning: 1.6,
+          burnTime: 0.52,
+          fleeDur: 5.5,
+          doorDrainBase: 0.23,
+          doorDrainClosed: 1.4,
+          accCount: 6,
+          batCount: 7,
+          pulseAlarm: false
+        },
+        {
+          id: 'level3_cyber',
+          name: 'Уровень 3: Кибер-Станция',
+          size: 31,
+          diffLabel: 'Хардкор',
+          diffBg: 'rgba(168, 85, 247, 0.25)',
+          diffColor: '#d8b4fe',
+          monsters: 6,
+          theme: 'cyber',
+          monSpeedNight: 2.52,
+          monSpeedMorning: 1.72,
+          burnTime: 0.56,
+          fleeDur: 5.0,
+          doorDrainBase: 0.26,
+          doorDrainClosed: 1.5,
+          accCount: 7,
+          batCount: 8,
+          pulseAlarm: false
+        },
+        {
+          id: 'level_run_blood',
+          name: 'Уровень !: Кровавый Коридор',
+          size: 35,
+          diffLabel: 'КОШМАР',
+          diffBg: 'rgba(220, 38, 38, 0.38)',
+          diffColor: '#fecaca',
+          monsters: 7,
+          theme: 'blood',
+          monSpeedNight: 2.72,
+          monSpeedMorning: 1.9,
+          burnTime: 0.6,
+          fleeDur: 4.4,
+          doorDrainBase: 0.28,
+          doorDrainClosed: 1.6,
+          accCount: 8,
+          batCount: 9,
+          pulseAlarm: true
+        }
+      ];
+
+      // =====================================================================
+      // 2. CANVAS & PIXEL-BUFFER SETUP
+      // =====================================================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d', { alpha: false });
+      const radarCanvas = document.getElementById('radarCanvas');
+      const rCtx = radarCanvas.getContext('2d');
+
+      const TEX = 64;
+      const PLAYER_RADIUS = 0.27;
+      const MONSTER_RADIUS = 0.25;
+      const BAT_RESPAWN_SEC = 32;
+      const ACC_RESPAWN_SEC = 42;
+      const NIGHT_DURATION = 60;   // 00:00 -> 06:00
+      const MORNING_DURATION = 28; // 06:00 -> 12:00
+      const TOTAL_NIGHTS = 6;
+
+      let screenW = 600;
+      let screenH = 340;
+      let zBuffer = new Float32Array(screenW);
+      let frameImg = null;
+      let frameBuf32 = null;
+
+      function resizeCanvas() {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const scale = Math.min(0.82, 640 / Math.max(vw, vh));
+        screenW = Math.max(300, Math.floor(vw * scale));
+        screenH = Math.max(180, Math.floor(vh * scale));
+        canvas.width = screenW;
+        canvas.height = screenH;
+        zBuffer = new Float32Array(screenW);
+        frameImg = ctx.createImageData(screenW, screenH);
+        frameBuf32 = new Uint32Array(frameImg.data.buffer);
+      }
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      function canvasToUint32(c) {
+        const data = c.getContext('2d').getImageData(0, 0, TEX, TEX).data;
+        const out = new Uint32Array(TEX * TEX);
+        for (let i = 0; i < TEX * TEX; i++) {
+          out[i] = (255 << 24) | (data[i * 4 + 2] << 16) | (data[i * 4 + 1] << 8) | data[i * 4];
+        }
+        return out;
+      }
+
+      // =====================================================================
+      // 3. PROCEDURAL 64x64 TEXTURE GENERATOR FOR ALL 8 MAP THEMES
+      // =====================================================================
+      function buildCommonTextures() {
+        // Security Office Industrial Wall
+        const wOffice = document.createElement('canvas'); wOffice.width = TEX; wOffice.height = TEX;
+        const go = wOffice.getContext('2d');
+        go.fillStyle = '#1e2430'; go.fillRect(0, 0, TEX, TEX);
+        go.strokeStyle = '#334155'; go.lineWidth = 2; go.strokeRect(2, 2, TEX - 4, TEX - 4);
+        go.fillStyle = '#090d16'; go.fillRect(14, 14, 36, 22);
+        go.fillStyle = '#0ea5e9'; go.fillRect(16, 16, 32, 18);
+        go.fillStyle = '#0369a1';
+        for (let y = 18; y < 34; y += 4) go.fillRect(16, y, 32, 1);
+        go.fillStyle = '#facc15'; go.fillRect(0, TEX - 10, TEX, 6);
+        go.fillStyle = '#0f172a';
+        for (let x = -8; x < TEX; x += 12) {
+          go.beginPath();
+          go.moveTo(x, TEX - 10); go.lineTo(x + 6, TEX - 10);
+          go.lineTo(x + 2, TEX - 4); go.lineTo(x - 4, TEX - 4);
+          go.fill();
+        }
+
+        // Heavy Metal Blast Door
+        const wDoor = document.createElement('canvas'); wDoor.width = TEX; wDoor.height = TEX;
+        const gd = wDoor.getContext('2d');
+        gd.fillStyle = '#334155'; gd.fillRect(0, 0, TEX, TEX);
+        gd.fillStyle = '#1e293b';
+        for (let y = 6; y < TEX - 12; y += 12) gd.fillRect(4, y, TEX - 8, 6);
+        gd.strokeStyle = '#64748b'; gd.lineWidth = 3; gd.strokeRect(2, 2, TEX - 4, TEX - 4);
+        gd.fillStyle = '#facc15'; gd.fillRect(4, TEX - 14, TEX - 8, 10);
+        gd.fillStyle = '#090d16';
+        for (let x = 4; x < TEX - 4; x += 12) gd.fillRect(x, TEX - 14, 6, 10);
+        gd.fillStyle = '#ef4444'; gd.fillRect(26, 8, 12, 5);
+
+        return {
+          wallOffice: canvasToUint32(wOffice),
+          blastDoor: canvasToUint32(wDoor)
+        };
+      }
+
+      function buildThemeTextures(themeKey) {
+        const w1 = document.createElement('canvas'); w1.width = TEX; w1.height = TEX;
+        const g1 = w1.getContext('2d');
+        const w2 = document.createElement('canvas'); w2.width = TEX; w2.height = TEX;
+        const g2 = w2.getContext('2d');
+        const fl = document.createElement('canvas'); fl.width = TEX; fl.height = TEX;
+        const gf = fl.getContext('2d');
+        const ce = document.createElement('canvas'); ce.width = TEX; ce.height = TEX;
+        const gc = ce.getContext('2d');
+
+        let fogNight = [11, 10, 8], fogMorning = [36, 32, 20];
+
+        if (themeKey === 'backrooms_clean' || themeKey === 'backrooms_aged') {
+          const aged = themeKey === 'backrooms_aged';
+          g1.fillStyle = aged ? '#a89542' : '#d4c062'; g1.fillRect(0, 0, TEX, TEX);
+          g1.fillStyle = aged ? 'rgba(98, 82, 22, 0.42)' : 'rgba(154, 134, 42, 0.34)';
+          for (let x = 0; x < TEX; x += 8) g1.fillRect(x, 0, 3, TEX);
+          g1.fillStyle = 'rgba(110, 92, 24, 0.44)';
+          for (let y = 6; y < TEX; y += 16) {
+            for (let x = 4; x < TEX; x += 16) {
+              g1.fillRect(x, y, 2, 2); g1.fillRect(x - 2, y + 2, 2, 2);
+              g1.fillRect(x + 2, y + 2, 2, 2); g1.fillRect(x, y + 4, 2, 2);
+            }
+          }
+          if (aged) {
+            g1.fillStyle = 'rgba(42, 34, 12, 0.38)';
+            g1.fillRect(10, 40, 14, 18); g1.fillRect(42, 12, 10, 14);
+          }
+          g1.fillStyle = '#4e421c'; g1.fillRect(0, TEX - 6, TEX, 6);
+
+          g2.drawImage(w1, 0, 0);
+          g2.strokeStyle = 'rgba(72, 18, 16, 0.8)'; g2.lineWidth = 3;
+          g2.beginPath();
+          g2.moveTo(16, 32); g2.lineTo(48, 32);
+          g2.moveTo(38, 22); g2.lineTo(48, 32); g2.lineTo(38, 42);
+          g2.stroke();
+
+          gf.fillStyle = aged ? '#70602a' : '#8d7b3a'; gf.fillRect(0, 0, TEX, TEX);
+          for (let i = 0; i < 550; i++) {
+            gf.fillStyle = i % 2 ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.06)';
+            gf.fillRect((i * 23) % TEX, (i * 41) % TEX, 2, 2);
+          }
+
+          gc.fillStyle = '#979170'; gc.fillRect(0, 0, TEX, TEX);
+          gc.strokeStyle = '#625d45'; gc.lineWidth = 2; gc.strokeRect(1, 1, TEX - 2, TEX - 2);
+          gc.fillStyle = '#fefce8'; gc.fillRect(16, 16, 32, 32);
+        } else if (themeKey === 'pizzeria') {
+          // Classic FNAF Pizzeria: dark walls with purple/red checkered stripe & black-white checkered floor
+          fogNight = [12, 8, 16]; fogMorning = [32, 26, 38];
+          g1.fillStyle = '#262430'; g1.fillRect(0, 0, TEX, TEX);
+          g1.fillStyle = '#4c1d95'; g1.fillRect(0, 26, TEX, 12);
+          g1.fillStyle = '#dc2626'; g1.fillRect(0, 24, TEX, 3); g1.fillRect(0, 37, TEX, 3);
+          for (let x = 0; x < TEX; x += 8) {
+            g1.fillStyle = (x / 8) % 2 ? '#f8fafc' : '#09090b';
+            g1.fillRect(x, 28, 8, 8);
+          }
+          g1.fillStyle = '#18181b'; g1.fillRect(0, TEX - 8, TEX, 8);
+
+          g2.drawImage(w1, 0, 0);
+          // Poster frame on wall
+          g2.fillStyle = '#facc15'; g2.fillRect(20, 6, 24, 15);
+          g2.fillStyle = '#1e1b4b'; g2.fillRect(22, 8, 20, 11);
+
+          for (let y = 0; y < TEX; y += 16) {
+            for (let x = 0; x < TEX; x += 16) {
+              gf.fillStyle = ((x / 16 + y / 16) % 2 === 0) ? '#cbd5e1' : '#18181b';
+              gf.fillRect(x, y, 16, 16);
+            }
+          }
+          gc.fillStyle = '#14131a'; gc.fillRect(0, 0, TEX, TEX);
+          gc.strokeStyle = '#27272a'; gc.strokeRect(2, 2, TEX - 4, TEX - 4);
+          gc.fillStyle = '#fef08a'; gc.fillRect(24, 24, 16, 16);
+        } else if (themeKey === 'concrete') {
+          fogNight = [10, 12, 15]; fogMorning = [28, 34, 42];
+          g1.fillStyle = '#64748b'; g1.fillRect(0, 0, TEX, TEX);
+          g1.strokeStyle = '#334155'; g1.lineWidth = 2;
+          for (let y = 0; y < TEX; y += 16) {
+            g1.beginPath(); g1.moveTo(0, y); g1.lineTo(TEX, y); g1.stroke();
+          }
+          g1.fillStyle = '#475569'; g1.fillRect(0, TEX - 8, TEX, 8);
+          g2.drawImage(w1, 0, 0);
+          g2.fillStyle = '#facc15'; g2.fillRect(0, 26, TEX, 8);
+          g2.fillStyle = '#0f172a';
+          for (let x = 0; x < TEX; x += 12) g2.fillRect(x, 26, 6, 8);
+
+          gf.fillStyle = '#334155'; gf.fillRect(0, 0, TEX, TEX);
+          gf.strokeStyle = '#1e293b'; gf.strokeRect(0, 0, 32, 32); gf.strokeRect(32, 32, 32, 32);
+          gc.fillStyle = '#1e293b'; gc.fillRect(0, 0, TEX, TEX);
+          gc.fillStyle = '#94a3b8'; gc.fillRect(20, 26, 24, 12);
+        } else if (themeKey === 'poolrooms') {
+          // Level 37 Poolrooms: white/aqua ceramic tiles & shimmering blue water floor
+          fogNight = [6, 20, 28]; fogMorning = [22, 54, 68];
+          g1.fillStyle = '#e0f2fe'; g1.fillRect(0, 0, TEX, TEX);
+          g1.strokeStyle = '#38bdf8'; g1.lineWidth = 1.5;
+          for (let i = 0; i < TEX; i += 16) {
+            g1.beginPath(); g1.moveTo(i, 0); g1.lineTo(i, TEX); g1.stroke();
+            g1.beginPath(); g1.moveTo(0, i); g1.lineTo(TEX, i); g1.stroke();
+          }
+          g1.fillStyle = '#0284c7'; g1.fillRect(0, TEX - 10, TEX, 10);
+
+          g2.drawImage(w1, 0, 0);
+          g2.fillStyle = '#0ea5e9'; g2.fillRect(16, 16, 32, 32);
+          g2.strokeStyle = '#bae6fd'; g2.strokeRect(18, 18, 28, 28);
+
+          gf.fillStyle = '#0369a1'; gf.fillRect(0, 0, TEX, TEX);
+          gf.fillStyle = 'rgba(125, 211, 252, 0.35)';
+          for (let y = 4; y < TEX; y += 12) {
+            gf.fillRect((y * 3) % 40, y, 22, 3);
+          }
+          gc.fillStyle = '#bae6fd'; gc.fillRect(0, 0, TEX, TEX);
+          gc.strokeStyle = '#38bdf8'; gc.strokeRect(2, 2, TEX - 4, TEX - 4);
+        } else if (themeKey === 'catacombs') {
+          fogNight = [10, 9, 8]; fogMorning = [28, 25, 22];
+          g1.fillStyle = '#57534e'; g1.fillRect(0, 0, TEX, TEX);
+          g1.strokeStyle = '#292524'; g1.lineWidth = 2;
+          for (let y = 0; y < TEX; y += 16) {
+            g1.beginPath(); g1.moveTo(0, y); g1.lineTo(TEX, y); g1.stroke();
+            const off = (y / 16) % 2 ? 16 : 0;
+            for (let x = off; x < TEX; x += 32) {
+              g1.beginPath(); g1.moveTo(x, y); g1.lineTo(x, y + 16); g1.stroke();
+            }
+          }
+          g1.fillStyle = 'rgba(54, 83, 20, 0.58)';
+          for (let i = 0; i < 42; i++) g1.fillRect((i * 13) % TEX, (i * 29) % TEX, 4, 3);
+
+          g2.drawImage(w1, 0, 0);
+          g2.fillStyle = '#451a03'; g2.fillRect(30, 28, 4, 18);
+          g2.fillStyle = '#f97316'; g2.beginPath(); g2.arc(32, 23, 6, 0, Math.PI * 2); g2.fill();
+          g2.fillStyle = '#fef08a'; g2.beginPath(); g2.arc(32, 23, 3, 0, Math.PI * 2); g2.fill();
+
+          gf.fillStyle = '#3f3b37'; gf.fillRect(0, 0, TEX, TEX);
+          gf.strokeStyle = '#1c1917'; gf.strokeRect(0, 0, 32, 32); gf.strokeRect(32, 32, 32, 32);
+          gc.fillStyle = '#292524'; gc.fillRect(0, 0, TEX, TEX);
+          gc.fillStyle = '#44403c'; gc.fillRect(10, 10, 44, 44);
+        } else if (themeKey === 'cyber') {
+          fogNight = [5, 7, 16]; fogMorning = [14, 22, 38];
+          g1.fillStyle = '#0f172a'; g1.fillRect(0, 0, TEX, TEX);
+          g1.strokeStyle = '#06b6d4'; g1.lineWidth = 2; g1.strokeRect(2, 2, TEX - 4, TEX - 4);
+          g1.strokeStyle = 'rgba(168, 85, 247, 0.55)';
+          g1.beginPath(); g1.moveTo(0, 32); g1.lineTo(TEX, 32); g1.stroke();
+
+          g2.drawImage(w1, 0, 0);
+          g2.strokeStyle = '#ec4899'; g2.lineWidth = 3; g2.strokeRect(14, 14, 36, 36);
+
+          gf.fillStyle = '#090d16'; gf.fillRect(0, 0, TEX, TEX);
+          gf.strokeStyle = 'rgba(6, 182, 212, 0.3)'; gf.strokeRect(0, 0, TEX, TEX);
+          gc.fillStyle = '#06080f'; gc.fillRect(0, 0, TEX, TEX);
+          gc.fillStyle = '#a855f7'; gc.fillRect(24, 24, 16, 16);
+        } else {
+          // Blood Corridor ("Уровень !")
+          fogNight = [24, 4, 6]; fogMorning = [48, 14, 16];
+          g1.fillStyle = '#450a0a'; g1.fillRect(0, 0, TEX, TEX);
+          g1.fillStyle = '#7f1d1d'; g1.fillRect(0, 0, TEX, 28);
+          g1.fillStyle = '#dc2626'; g1.fillRect(0, 28, TEX, 4);
+          g1.strokeStyle = '#2a0404'; g1.lineWidth = 2; g1.strokeRect(1, 1, TEX - 2, TEX - 2);
+
+          g2.drawImage(w1, 0, 0);
+          g2.fillStyle = '#ef4444'; g2.beginPath(); g2.arc(32, 16, 6, 0, Math.PI * 2); g2.fill();
+          g2.fillStyle = '#ffffff'; g2.fillRect(22, 40, 20, 4);
+
+          gf.fillStyle = '#290808'; gf.fillRect(0, 0, TEX, TEX);
+          gf.strokeStyle = '#450a0a'; gf.strokeRect(0, 0, 32, 32); gf.strokeRect(32, 32, 32, 32);
+          gc.fillStyle = '#1f0606'; gc.fillRect(0, 0, TEX, TEX);
+          gc.fillStyle = '#ef4444'; gc.fillRect(20, 24, 24, 16);
+        }
+
+        return {
+          wall1: canvasToUint32(w1),
+          wall2: canvasToUint32(w2),
+          floor: canvasToUint32(fl),
+          ceil: canvasToUint32(ce),
+          fogNight,
+          fogMorning
+        };
+      }
+
+      const COMMON_TEX = buildCommonTextures();
+      const THEME_CACHE = {};
+      function getThemeTex(key) {
+        if (!THEME_CACHE[key]) THEME_CACHE[key] = buildThemeTextures(key);
+        return THEME_CACHE[key];
+      }
+
+      // =====================================================================
+      // 4. 3D SPATIAL WEB AUDIO ENGINE (WITH STEREOPANNER)
+      // =====================================================================
+      let audioCtx = null;
+      let humOsc = null;
+      let humGain = null;
+      let soundOn = true;
+
+      function initAudio() {
+        if (!soundOn) {
+          if (humGain) humGain.gain.value = 0;
+          return;
+        }
+        try {
+          if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            humOsc = audioCtx.createOscillator();
+            humGain = audioCtx.createGain();
+            humOsc.type = 'sawtooth';
+            humOsc.frequency.value = 56;
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 130;
+            humGain.gain.value = 0.028;
+            humOsc.connect(filter);
+            filter.connect(humGain);
+            humGain.connect(audioCtx.destination);
+            humOsc.start();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          if (humGain) humGain.gain.value = 0.028;
+        } catch (e) {}
+      }
+
+      function playSpatialTone(f1, f2, dur, type = 'sine', vol = 0.18, pan = 0) {
+        if (!soundOn) return;
+        try {
+          initAudio();
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(f1, now);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, f2), now + dur);
+          g.gain.setValueAtTime(Math.max(0.001, vol), now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+          osc.connect(g);
+          if (typeof audioCtx.createStereoPanner === 'function') {
+            const panner = audioCtx.createStereoPanner();
+            panner.pan.value = Math.max(-1, Math.min(1, pan));
+            g.connect(panner);
+            panner.connect(audioCtx.destination);
+          } else {
+            g.connect(audioCtx.destination);
+          }
+          osc.start(now);
+          osc.stop(now + dur);
+        } catch (e) {}
+      }
+
+      function playDoorSlam(closed) {
+        playSpatialTone(closed ? 140 : 190, closed ? 42 : 95, 0.22, 'sawtooth', 0.28, 0);
+      }
+      function playMorningChime() {
+        playSpatialTone(523, 523, 0.24, 'sine', 0.2, 0);
+        setTimeout(() => playSpatialTone(659, 659, 0.24, 'sine', 0.2, 0), 180);
+        setTimeout(() => playSpatialTone(784, 1046, 0.42, 'sine', 0.22, 0), 360);
+      }
+      function playScreech(pan = 0) {
+        playSpatialTone(760, 180, 0.44, 'sawtooth', 0.34, pan);
+        playSpatialTone(1120, 290, 0.34, 'square', 0.2, pan);
+      }
+      function playChaseGrowl(pan = 0, vol = 0.26) {
+        playSpatialTone(160, 62, 0.35, 'sawtooth', vol, pan);
+        playSpatialTone(310, 110, 0.28, 'square', vol * 0.55, pan);
+      }
+      function playMonsterStep(pan = 0, vol = 0.16) {
+        playSpatialTone(88 + Math.random() * 18, 34, 0.14, 'triangle', vol, pan);
+        playSpatialTone(220 + Math.random() * 80, 95, 0.08, 'sawtooth', vol * 0.35, pan);
+      }
+      function playPowerDown() {
+        playSpatialTone(320, 45, 0.72, 'sawtooth', 0.3, 0);
+      }
+
+      // =====================================================================
+      // 5. GAME STATE & MAZE + SECURITY OFFICE GENERATION
+      // =====================================================================
+      const state = {
+        selectedMapIdx: 2, // Default: Пиццерия Охраны (21x21 Средняя)
+        cfg: MAPS[2],
+        mapSize: 21,
+        office: { cx: 10.5, cy: 17.5, minX: 8, maxX: 12, minY: 15, maxY: 19, leftDoor: { x: 8, y: 17 }, rightDoor: { x: 12, y: 17 } },
+        running: false,
+        paused: true,
+        sensitivity: 0.55,
+        nightNum: 1,
+        phase: 'night', // 'night' | 'morning'
+        phaseTimer: 0,
+        totalTime: 0,
+        warnedNight: false,
+        accumulatorsFound: 0,
+        doorPower: 100,
+        leftDoorClosed: false,
+        rightDoorClosed: false,
+        showRadar: false,
+        map: [],
+        explored: [],
+        openMazeCells: [],
+        items: [],
+        monsters: []
+      };
+
+      const player = {
+        x: 10.5,
+        y: 17.5,
+        dir: -Math.PI / 2,
+        pitch: 0,
+        flashlight: true,
+        flashBattery: 100,
+        bobPhase: 0,
+        stepTimer: 0
+      };
+
+      function isInsideOffice(x, y) {
+        const o = state.office;
+        return x >= o.minX + 0.5 && x <= o.maxX + 0.5 && y >= o.minY + 0.5 && y <= o.maxY + 0.5;
+      }
+
+      function buildLevel(mapCfg) {
+        state.cfg = mapCfg;
+        const S = mapCfg.size;
+        state.mapSize = S;
+
+        let ocx = Math.floor(S / 2);
+        if (ocx % 2 === 0) ocx--;
+        let ocy = S - 4;
+        if (ocy % 2 === 0) ocy--;
+
+        const office = {
+          cx: ocx + 0.5,
+          cy: ocy + 0.5,
+          minX: ocx - 2,
+          maxX: ocx + 2,
+          minY: ocy - 2,
+          maxY: ocy + 2,
+          leftDoor: { x: ocx - 2, y: ocy },
+          rightDoor: { x: ocx + 2, y: ocy }
+        };
+        state.office = office;
+
+        const grid = Array.from({ length: S }, () => Array(S).fill(1));
+        const explored = Array.from({ length: S }, () => Array(S).fill(false));
+
+        // Recursive Backtracker
+        function carve(cx, cy) {
+          grid[cy][cx] = 0;
+          const dirs = [[0, -2], [2, 0], [0, 2], [-2, 0]].sort(() => Math.random() - 0.5);
+          for (const [dx, dy] of dirs) {
+            const nx = cx + dx, ny = cy + dy;
+            if (nx > 0 && ny > 0 && nx < S - 1 && ny < S - 1 && grid[ny][nx] === 1) {
+              grid[cy + dy / 2][cx + dx / 2] = 0;
+              carve(nx, ny);
+            }
+          }
+        }
+        carve(1, 1);
+
+        // ~10% extra loops
+        for (let y = 2; y < S - 2; y++) {
+          for (let x = 2; x < S - 2; x++) {
+            if (grid[y][x] === 1 && Math.random() < 0.1) {
+              const h = grid[y][x - 1] === 0 && grid[y][x + 1] === 0;
+              const v = grid[y - 1][x] === 0 && grid[y + 1][x] === 0;
+              if (h || v) grid[y][x] = 0;
+            }
+          }
+        }
+
+        // Decorate ~14% of maze walls
+        for (let y = 1; y < S - 1; y++) {
+          for (let x = 1; x < S - 1; x++) {
+            if (grid[y][x] === 1 && Math.random() < 0.14) grid[y][x] = 2;
+          }
+        }
+
+        // Carve 3x3 Security Office surrounded by Office Walls (tile 6)
+        for (let y = office.minY; y <= office.maxY; y++) {
+          for (let x = office.minX; x <= office.maxX; x++) {
+            if (x === office.minX || x === office.maxX || y === office.minY || y === office.maxY) {
+              grid[y][x] = 6;
+            } else {
+              grid[y][x] = 0;
+            }
+          }
+        }
+
+        // Left Door (4) & Right Door (5)
+        grid[office.leftDoor.y][office.leftDoor.x] = 4;
+        grid[office.rightDoor.y][office.rightDoor.x] = 5;
+
+        // Guarantee open corridor outside both doors
+        const lx = office.leftDoor.x - 1;
+        const rx = office.rightDoor.x + 1;
+        for (let dy = -1; dy <= 1; dy++) {
+          if (lx > 0) grid[ocy + dy][lx] = 0;
+          if (rx < S - 1) grid[ocy + dy][rx] = 0;
+        }
+        if (ocy - 2 > 0) {
+          grid[ocy - 2][lx] = 0;
+          grid[ocy - 2][rx] = 0;
+        }
+
+        // BFS from Office center to find all reachable maze cells
+        const distMap = Array.from({ length: S }, () => Array(S).fill(-1));
+        const q = [[ocx, ocy, 0]];
+        distMap[ocy][ocx] = 0;
+        const openCells = [];
+
+        while (q.length > 0) {
+          const [x, y, d] = q.shift();
+          if (!(x >= office.minX && x <= office.maxX && y >= office.minY && y <= office.maxY)) {
+            openCells.push({ x, y, d });
+          }
+          for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+            const nx = x + dx, ny = y + dy;
+            if (nx > 0 && ny > 0 && nx < S - 1 && ny < S - 1 && distMap[ny][nx] === -1) {
+              const t = grid[ny][nx];
+              if (t === 0 || t === 4 || t === 5) {
+                distMap[ny][nx] = d + 1;
+                q.push([nx, ny, d + 1]);
+              }
+            }
+          }
+        }
+        openCells.sort((a, b) => b.d - a.d);
+
+        state.map = grid;
+        state.explored = explored;
+        state.openMazeCells = openCells;
+
+        // Reset Game State
+        state.nightNum = 1;
+        state.phase = 'night';
+        state.phaseTimer = 0;
+        state.totalTime = 0;
+        state.warnedNight = false;
+        state.accumulatorsFound = 0;
+        state.doorPower = 100;
+        state.leftDoorClosed = false;
+        state.rightDoorClosed = false;
+
+        player.x = office.cx;
+        player.y = office.cy;
+        player.dir = -Math.PI / 2;
+        player.pitch = 0;
+        player.flashlight = true;
+        player.flashBattery = 100;
+
+        // Place Accumulators & Batteries (NO Exit Door, NO Keycards)
+        state.items = [];
+        const usedSpots = [];
+        function pickSpot(minDistFromOffice, minDistOthers) {
+          for (let tries = 0; tries < 60; tries++) {
+            const c = openCells[Math.floor(Math.random() * openCells.length)];
+            if (!c) continue;
+            const ix = c.x + 0.5, iy = c.y + 0.5;
+            if (c.d < minDistFromOffice) continue;
+            if (usedSpots.some(u => Math.hypot(u.x - ix, u.y - iy) < minDistOthers)) continue;
+            usedSpots.push({ x: ix, y: iy });
+            return { x: ix, y: iy };
+          }
+          const fallback = openCells[Math.floor(Math.random() * openCells.length)] || { x: 1, y: 1 };
+          return { x: fallback.x + 0.5, y: fallback.y + 0.5 };
+        }
+
+        for (let i = 0; i < mapCfg.accCount; i++) {
+          const p = pickSpot(3, 3.0);
+          state.items.push({ kind: 'accumulator', x: p.x, y: p.y, collected: false, respawnTimer: 0 });
+        }
+        for (let i = 0; i < mapCfg.batCount; i++) {
+          const p = pickSpot(3, 2.8);
+          state.items.push({ kind: 'battery', x: p.x, y: p.y, collected: false, respawnTimer: 0 });
+        }
+
+        // Spawn Bacteria Monsters far from Office
+        state.monsters = [];
+        for (let i = 0; i < mapCfg.monsters; i++) {
+          const idx = Math.min(openCells.length - 1, Math.floor((i + 0.4) * (openCells.length / (mapCfg.monsters + 1))));
+          const c = openCells[idx] || { x: 1, y: 1 };
+          state.monsters.push({
+            x: c.x + 0.5,
+            y: c.y + 0.5,
+            fleeTimer: 0,
+            burnAcc: 0,
+            flashHit: 0,
+            animPhase: i * 1.7,
+            stepSoundTimer: 0.4 + Math.random() * 0.6,
+            spottedPlayer: false,
+            targetDoor: i % 2 === 0 ? 'left' : 'right',
+            path: [],
+            pathTimer: Math.random() * 0.5,
+            wanderCell: { x: c.x, y: c.y }
+          });
+        }
+
+        revealFog();
+        updateDoorUI();
+        updateHudUI();
+      }
+
+      // =====================================================================
+      // 6. COLLISION, LINE OF SIGHT & GRID BFS PATHFINDING
+      // =====================================================================
+      function isTileSolid(gx, gy) {
+        const S = state.mapSize;
+        if (gx < 0 || gy < 0 || gx >= S || gy >= S) return true;
+        const t = state.map[gy][gx];
+        if (t === 0) return false;
+        if (t === 4) return state.leftDoorClosed;
+        if (t === 5) return state.rightDoorClosed;
+        return true;
+      }
+
+      function canOccupy(nx, ny, radius) {
+        const minX = Math.floor(nx - radius);
+        const maxX = Math.floor(nx + radius);
+        const minY = Math.floor(ny - radius);
+        const maxY = Math.floor(ny + radius);
+        for (let gy = minY; gy <= maxY; gy++) {
+          for (let gx = minX; gx <= maxX; gx++) {
+            if (isTileSolid(gx, gy)) return false;
+          }
+        }
+        return true;
+      }
+
+      function moveWithSlide(ent, dx, dy, radius) {
+        if (canOccupy(ent.x + dx, ent.y, radius)) ent.x += dx;
+        if (canOccupy(ent.x, ent.y + dy, radius)) ent.y += dy;
+      }
+
+      function hasLOS(x1, y1, x2, y2) {
+        const dx = x2 - x1, dy = y2 - y1;
+        const dist = Math.hypot(dx, dy);
+        const steps = Math.ceil(dist * 6);
+        for (let i = 1; i < steps; i++) {
+          const t = i / steps;
+          if (isTileSolid(Math.floor(x1 + dx * t), Math.floor(y1 + dy * t))) return false;
+        }
+        return true;
+      }
+
+      function computeBFSPath(sx, sy, tx, ty) {
+        const S = state.mapSize;
+        if (sx === tx && sy === ty) return [];
+        const visited = new Uint8Array(S * S);
+        const parent = new Int16Array(S * S).fill(-1);
+        const queue = new Int16Array(S * S);
+        let head = 0, tail = 0;
+
+        const startIdx = sy * S + sx;
+        const targetIdx = ty * S + tx;
+        visited[startIdx] = 1;
+        queue[tail++] = startIdx;
+
+        let found = false;
+        while (head < tail) {
+          const cur = queue[head++];
+          if (cur === targetIdx) { found = true; break; }
+          const cx = cur % S;
+          const cy = (cur / S) | 0;
+
+          for (let d = 0; d < 4; d++) {
+            const nx = cx + (d === 0 ? 1 : (d === 1 ? -1 : 0));
+            const ny = cy + (d === 2 ? 1 : (d === 3 ? -1 : 0));
+            if (nx < 0 || ny < 0 || nx >= S || ny >= S) continue;
+            const nIdx = ny * S + nx;
+            if (visited[nIdx]) continue;
+            if (nIdx !== targetIdx && isTileSolid(nx, ny)) continue;
+            visited[nIdx] = 1;
+            parent[nIdx] = cur;
+            queue[tail++] = nIdx;
+          }
+        }
+
+        if (!found) return [];
+        const path = [];
+        let cur = targetIdx;
+        while (cur !== -1 && cur !== startIdx) {
+          path.push({ x: (cur % S) + 0.5, y: ((cur / S) | 0) + 0.5 });
+          cur = parent[cur];
+        }
+        path.reverse();
+        return path;
+      }
+
+      function revealFog() {
+        const S = state.mapSize;
+        const px = Math.floor(player.x);
+        const py = Math.floor(player.y);
+        for (let dy = -2; dy <= 2; dy++) {
+          for (let dx = -2; dx <= 2; dx++) {
+            const gx = px + dx, gy = py + dy;
+            if (gx >= 0 && gy >= 0 && gx < S && gy < S) state.explored[gy][gx] = true;
+          }
+        }
+      }
+
+      // =====================================================================
+      // 7. CONTROLS & UI RENDERING
+      // =====================================================================
+      const keys = {};
+      let isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+      let touchSprint = false;
+
+      function setTouchControls(enabled) {
+        isTouch = enabled;
+        document.getElementById('touchLayer').classList.toggle('hidden', !enabled);
+        document.getElementById('btnTouchMode').classList.toggle('active', enabled);
+      }
+      setTouchControls(isTouch);
+
+      state.showRadar = !isTouch;
+      document.getElementById('radarBox').classList.toggle('hidden', !state.showRadar);
+      document.getElementById('btnMap').classList.toggle('active', state.showRadar);
+
+      function renderMapCards() {
+        const grid = document.getElementById('mapGrid');
+        grid.innerHTML = MAPS.map((m, idx) => `
+          <button class="mapCard ${idx === state.selectedMapIdx ? 'selected' : ''}" data-map-idx="${idx}">
+            <div class="mapHeader">
+              <span class="mapTitle">${m.name}</span>
+              <span class="diffBadge" style="background:${m.diffBg};color:${m.diffColor};">${m.diffLabel}</span>
+            </div>
+            <div class="mapMeta">
+              <span>📐 ${m.size}×${m.size}</span>
+              <span>👁️ ${m.monsters} Бакт.</span>
+              <span>🌙 6 ночей</span>
+            </div>
+          </button>
+        `).join('');
+
+        grid.querySelectorAll('.mapCard').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.selectedMapIdx = Number(btn.dataset.mapIdx);
+            renderMapCards();
+          });
+        });
+      }
+      renderMapCards();
+
+      window.addEventListener('keydown', e => {
+        keys[e.code] = true;
+        if (!state.running) return;
+        if (e.code === 'KeyF') toggleFlashlight();
+        if (e.code === 'KeyM') toggleRadar();
+        if (e.code === 'KeyQ') toggleDoor('left');
+        if (e.code === 'KeyE') toggleDoor('right');
+        if (e.code === 'Escape') openPauseMenu();
+      });
+      window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+      canvas.addEventListener('mousedown', () => {
+        if (!state.running || state.paused || isTouch) return;
+        if (document.pointerLockElement !== canvas) {
+          try { canvas.requestPointerLock(); } catch (err) {}
+        }
+      });
+
+      window.addEventListener('mousemove', e => {
+        if (document.pointerLockElement === canvas && state.running && !state.paused) {
+          player.dir += e.movementX * 0.0026 * state.sensitivity;
+          player.pitch = Math.max(-105, Math.min(105, player.pitch - e.movementY * 0.36 * state.sensitivity));
+        }
+      });
+
+      // Touch Joystick & Swipe
+      const joy = { id: null, x: 0, y: 0 };
+      const joyZone = document.getElementById('joyZone');
+      const joyStick = document.getElementById('joyStick');
+
+      function moveJoy(t) {
+        const r = joyZone.getBoundingClientRect();
+        let dx = t.clientX - (r.left + r.width / 2);
+        let dy = t.clientY - (r.top + r.height / 2);
+        const d = Math.hypot(dx, dy), maxR = 38;
+        if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+        joyStick.style.transform = `translate(${dx}px, ${dy}px)`;
+        joy.x = dx / maxR;
+        joy.y = dy / maxR;
+      }
+
+      joyZone.addEventListener('touchstart', e => {
+        e.preventDefault();
+        joy.id = e.changedTouches[0].identifier;
+        moveJoy(e.changedTouches[0]);
+      }, { passive: false });
+      joyZone.addEventListener('touchmove', e => {
+        e.preventDefault();
+        for (const t of e.changedTouches) if (t.identifier === joy.id) moveJoy(t);
+      }, { passive: false });
+      function endJoy() { joy.id = null; joy.x = 0; joy.y = 0; joyStick.style.transform = 'translate(0,0)'; }
+      joyZone.addEventListener('touchend', endJoy);
+      joyZone.addEventListener('touchcancel', endJoy);
+
+      let lookId = null, lx = 0, ly = 0;
+      canvas.addEventListener('touchstart', e => {
+        if (!state.running || state.paused) return;
+        for (const t of e.changedTouches) {
+          if (t.identifier !== joy.id && lookId === null) {
+            lookId = t.identifier; lx = t.clientX; ly = t.clientY;
+          }
+        }
+      }, { passive: true });
+      canvas.addEventListener('touchmove', e => {
+        if (!state.running || state.paused) return;
+        for (const t of e.changedTouches) {
+          if (t.identifier === lookId) {
+            player.dir += (t.clientX - lx) * 0.0072 * state.sensitivity;
+            player.pitch = Math.max(-105, Math.min(105, player.pitch - (t.clientY - ly) * 0.52 * state.sensitivity));
+            lx = t.clientX; ly = t.clientY;
+          }
+        }
+      }, { passive: true });
+      canvas.addEventListener('touchend', e => {
+        for (const t of e.changedTouches) if (t.identifier === lookId) lookId = null;
+      });
+
+      document.getElementById('tFlash').addEventListener('click', toggleFlashlight);
+      const tSprintBtn = document.getElementById('tSprint');
+      tSprintBtn.addEventListener('touchstart', e => { e.preventDefault(); touchSprint = true; tSprintBtn.style.borderColor = '#38bdf8'; });
+      tSprintBtn.addEventListener('touchend', e => { e.preventDefault(); touchSprint = false; tSprintBtn.style.borderColor = ''; });
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toastBanner');
+        el.textContent = msg;
+        el.style.opacity = '1';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { el.style.opacity = '0'; }, 2800);
+      }
+
+      function toggleDoor(side) {
+        if (!state.running || state.paused) return;
+        if (!isInsideOffice(player.x, player.y)) {
+          showToast('🚪 Двери управляются только из Офиса охраны!');
+          return;
+        }
+        if (state.doorPower <= 0) {
+          showToast('⚡ Нет энергии! Найди голубой аккумулятор в лабиринте!');
+          playSpatialTone(150, 90, 0.14, 'square', 0.15, 0);
+          return;
+        }
+        const doorCell = side === 'left' ? state.office.leftDoor : state.office.rightDoor;
+        const closing = side === 'left' ? !state.leftDoorClosed : !state.rightDoorClosed;
+        if (closing && Math.floor(player.x) === doorCell.x && Math.floor(player.y) === doorCell.y) {
+          showToast('⚠️ Отойди от проёма двери!');
+          return;
+        }
+        if (side === 'left') state.leftDoorClosed = !state.leftDoorClosed;
+        else state.rightDoorClosed = !state.rightDoorClosed;
+        playDoorSlam(closing);
+        updateDoorUI();
+      }
+
+      function toggleFlashlight() {
+        if (player.flashBattery <= 0) {
+          player.flashlight = false;
+          showToast('🔋 Фонарик сел! Ищи жёлтую батарейку.');
+          return;
+        }
+        player.flashlight = !player.flashlight;
+        playSpatialTone(player.flashlight ? 920 : 580, player.flashlight ? 1150 : 420, 0.06, 'square', 0.12, 0);
+        updateHudUI();
+      }
+
+      function toggleRadar() {
+        state.showRadar = !state.showRadar;
+        document.getElementById('radarBox').classList.toggle('hidden', !state.showRadar);
+        document.getElementById('btnMap').classList.toggle('active', state.showRadar);
+      }
+
+      function updateDoorUI() {
+        const bl = document.getElementById('btnLeftDoor');
+        const br = document.getElementById('btnRightDoor');
+        bl.className = `doorBtn ${state.leftDoorClosed ? 'closed' : 'open'}`;
+        bl.innerHTML = `🚪 ЛЕВ [Q]<br><span style="font-size:10px;">${state.leftDoorClosed ? 'ЗАКРЫТА' : 'ОТКРЫТА'}</span>`;
+        br.className = `doorBtn ${state.rightDoorClosed ? 'closed' : 'open'}`;
+        br.innerHTML = `🚪 ПРАВ [E]<br><span style="font-size:10px;">${state.rightDoorClosed ? 'ЗАКРЫТА' : 'ОТКРЫТА'}</span>`;
+      }
+
+      function updateHudUI() {
+        const dPct = Math.ceil(state.doorPower);
+        const fPct = Math.ceil(player.flashBattery);
+        document.getElementById('hudDoorPct').textContent = `${dPct}%`;
+        const df = document.getElementById('doorBatFill');
+        df.style.width = `${dPct}%`;
+        df.style.background = dPct > 35 ? '#38bdf8' : (dPct > 15 ? '#f59e0b' : '#ef4444');
+
+        document.getElementById('hudFlashPct').textContent = `${fPct}%`;
+        const ff = document.getElementById('flashBatFill');
+        ff.style.width = `${fPct}%`;
+        ff.style.background = fPct > 35 ? '#facc15' : (fPct > 15 ? '#f97316' : '#ef4444');
+
+        const nightLbl = document.getElementById('hudNightLbl');
+        const clockEl = document.getElementById('hudClock');
+        if (state.phase === 'night') {
+          nightLbl.textContent = `🌙 НОЧЬ ${state.nightNum}/${TOTAL_NIGHTS}`;
+          nightLbl.style.color = '#f87171';
+          const mins = Math.floor((state.phaseTimer / NIGHT_DURATION) * 360);
+          clockEl.textContent = `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
+        } else {
+          nightLbl.textContent = `🌅 УТРО ${state.nightNum}/${TOTAL_NIGHTS}`;
+          nightLbl.style.color = '#34d399';
+          const mins = 360 + Math.floor((state.phaseTimer / MORNING_DURATION) * 360);
+          clockEl.textContent = `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
+        }
+
+        document.getElementById('doorControls').classList.toggle('hidden', !isInsideOffice(player.x, player.y));
+      }
+
+      function openPauseMenu() {
+        state.paused = true;
+        document.getElementById('menuModal').classList.remove('hidden');
+        document.getElementById('gameOverModal').classList.add('hidden');
+        document.getElementById('victoryModal').classList.add('hidden');
+        if (document.pointerLockElement) document.exitPointerLock();
+      }
+
+      function startNewGame() {
+        initAudio();
+        const cfg = MAPS[state.selectedMapIdx];
+        buildLevel(cfg);
+        state.running = true;
+        state.paused = false;
+        document.getElementById('menuModal').classList.add('hidden');
+        document.getElementById('gameOverModal').classList.add('hidden');
+        document.getElementById('victoryModal').classList.add('hidden');
+        document.getElementById('hudLayer').classList.remove('hidden');
+        document.getElementById('btnResume').classList.remove('hidden');
+        showToast(`🌙 НОЧЬ 1/6 — ${cfg.name}. Переживи до 06:00!`);
+        if (!isTouch) {
+          try { canvas.requestPointerLock(); } catch (err) {}
+        }
+      }
+
+      document.getElementById('sensSlider').addEventListener('input', e => {
+        state.sensitivity = Number(e.target.value);
+        document.getElementById('sensLabel').textContent = `${state.sensitivity.toFixed(2)}×`;
+      });
+      document.getElementById('btnStart').addEventListener('click', startNewGame);
+      document.getElementById('btnRestartGO').addEventListener('click', startNewGame);
+      document.getElementById('btnRestartWin').addEventListener('click', startNewGame);
+      document.getElementById('btnMenuGO').addEventListener('click', openPauseMenu);
+      document.getElementById('btnMenuWin').addEventListener('click', openPauseMenu);
+      document.getElementById('btnResume').addEventListener('click', () => {
+        initAudio();
+        state.paused = false;
+        document.getElementById('menuModal').classList.add('hidden');
+        if (!isTouch) {
+          try { canvas.requestPointerLock(); } catch (err) {}
+        }
+      });
+      document.getElementById('btnPause').addEventListener('click', openPauseMenu);
+      document.getElementById('btnMap').addEventListener('click', toggleRadar);
+      document.getElementById('btnTouchMode').addEventListener('click', () => setTouchControls(!isTouch));
+      document.getElementById('btnAudio').addEventListener('click', () => {
+        soundOn = !soundOn;
+        document.getElementById('btnAudio').classList.toggle('active', soundOn);
+        document.getElementById('btnAudio').textContent = soundOn ? '🔊' : '🔇';
+        initAudio();
+      });
+      document.getElementById('btnLeftDoor').addEventListener('click', () => toggleDoor('left'));
+      document.getElementById('btnRightDoor').addEventListener('click', () => toggleDoor('right'));
+
+      // =====================================================================
+      // 8. PIXEL-BUFFER 3D RAYCASTER + Z-CLIPPED SPRITES
+      // =====================================================================
+      function renderFrame(nowSec) {
+        const themeTex = getThemeTex(state.cfg.theme);
+        const w = screenW, h = screenH;
+        const S = state.mapSize;
+        const horizon = Math.floor(h / 2 + player.pitch);
+        const dirX = Math.cos(player.dir), dirY = Math.sin(player.dir);
+        const planeX = -dirY * 0.68, planeY = dirX * 0.68;
+
+        const isMorning = state.phase === 'morning';
+        const lightOn = player.flashlight && player.flashBattery > 0;
+        const maxDist = isMorning ? (lightOn ? 15.5 : 10.5) : (lightOn ? 12.2 : 4.5);
+        const alarmPulse = state.cfg.pulseAlarm ? (0.85 + Math.sin(nowSec * 5.2) * 0.25) : 1.0;
+        const ambientBoost = (isMorning ? 1.12 : 0.72) * alarmPulse;
+
+        const fogArr = isMorning ? themeTex.fogMorning : themeTex.fogNight;
+        const fogR = Math.min(255, (fogArr[0] * alarmPulse) | 0);
+        const fogG = fogArr[1];
+        const fogB = fogArr[2];
+
+        // 1. Floor & Ceiling Raycasting
+        const rayDirX0 = dirX - planeX, rayDirY0 = dirY - planeY;
+        const rayDirX1 = dirX + planeX, rayDirY1 = dirY + planeY;
+        const posZ = 0.5 * h;
+
+        for (let y = 0; y < h; y++) {
+          const isFloor = y > horizon;
+          const p = isFloor ? (y - horizon) : (horizon - y);
+          const rowOff = y * w;
+          if (p === 0) {
+            const fc = (255 << 24) | (fogB << 16) | (fogG << 8) | fogR;
+            for (let x = 0; x < w; x++) frameBuf32[rowOff + x] = fc;
+            continue;
+          }
+          const rowDist = posZ / p;
+          const baseShade = Math.max(0.05, Math.min(1.0, (1 - rowDist / maxDist) * ambientBoost));
+          const stepX = rowDist * (rayDirX1 - rayDirX0) / w;
+          const stepY = rowDist * (rayDirY1 - rayDirY0) / w;
+          let fx = player.x + rowDist * rayDirX0;
+          let fy = player.y + rowDist * rayDirY0;
+          const texArr = isFloor ? themeTex.floor : themeTex.ceil;
+
+          for (let x = 0; x < w; x++) {
+            const tx = Math.floor(fx * TEX) & (TEX - 1);
+            const ty = Math.floor(fy * TEX) & (TEX - 1);
+            const c = texArr[(ty << 6) + tx];
+            let sh = baseShade;
+            if (lightOn) {
+              const cx = (x / w) - 0.5;
+              const cone = Math.max(0, 1 - cx * cx * 2.8);
+              sh = Math.min(1.22, sh + cone * 0.42 * Math.max(0, 1 - rowDist / 12));
+            }
+            const r = Math.min(255, ((c & 255) * sh + fogR * (1 - Math.min(1, sh))) | 0);
+            const g = Math.min(255, (((c >> 8) & 255) * sh + fogG * (1 - Math.min(1, sh))) | 0);
+            const b = Math.min(255, (((c >> 16) & 255) * sh + fogB * (1 - Math.min(1, sh))) | 0);
+            frameBuf32[rowOff + x] = (255 << 24) | (b << 16) | (g << 8) | r;
+            fx += stepX; fy += stepY;
+          }
+        }
+
+        // 2. Vertical Wall DDA Raycasting
+        for (let x = 0; x < w; x++) {
+          const camX = (2 * x) / w - 1;
+          const rayDirX = dirX + planeX * camX;
+          const rayDirY = dirY + planeY * camX;
+          let mapX = Math.floor(player.x), mapY = Math.floor(player.y);
+          const deltaDistX = Math.abs(1 / (rayDirX || 1e-6));
+          const deltaDistY = Math.abs(1 / (rayDirY || 1e-6));
+
+          let stepX, stepY, sideDistX, sideDistY;
+          if (rayDirX < 0) { stepX = -1; sideDistX = (player.x - mapX) * deltaDistX; }
+          else { stepX = 1; sideDistX = (mapX + 1 - player.x) * deltaDistX; }
+          if (rayDirY < 0) { stepY = -1; sideDistY = (player.y - mapY) * deltaDistY; }
+          else { stepY = 1; sideDistY = (mapY + 1 - player.y) * deltaDistY; }
+
+          let hit = 0, side = 0;
+          while (hit === 0) {
+            if (sideDistX < sideDistY) { sideDistX += deltaDistX; mapX += stepX; side = 0; }
+            else { sideDistY += deltaDistY; mapY += stepY; side = 1; }
+            if (mapX < 0 || mapY < 0 || mapX >= S || mapY >= S) { hit = 1; break; }
+            const t = state.map[mapY][mapX];
+            if (t === 4 && !state.leftDoorClosed) continue;
+            if (t === 5 && !state.rightDoorClosed) continue;
+            hit = t;
+          }
+
+          const perpDist = Math.max(0.08, side === 0 ? sideDistX - deltaDistX : sideDistY - deltaDistY);
+          zBuffer[x] = perpDist;
+
+          const lineH = Math.floor(h / perpDist);
+          const drawStart = Math.max(0, Math.floor(-lineH / 2 + horizon));
+          const drawEnd = Math.min(h - 1, Math.floor(lineH / 2 + horizon));
+
+          let wallX = side === 0 ? player.y + perpDist * rayDirY : player.x + perpDist * rayDirX;
+          wallX -= Math.floor(wallX);
+          let texX = Math.floor(wallX * TEX);
+          if (side === 0 && rayDirX > 0) texX = TEX - texX - 1;
+          if (side === 1 && rayDirY < 0) texX = TEX - texX - 1;
+
+          let wallTex = themeTex.wall1;
+          if (hit === 2) wallTex = themeTex.wall2;
+          else if (hit === 4 || hit === 5) wallTex = COMMON_TEX.blastDoor;
+          else if (hit === 6) wallTex = COMMON_TEX.wallOffice;
+
+          let sh = Math.max(0.05, Math.min(1.0, (1 - perpDist / maxDist) * ambientBoost));
+          if (side === 1) sh *= 0.82;
+          if (lightOn) {
+            const cx = (x / w) - 0.5;
+            const cone = Math.max(0, 1 - cx * cx * 2.8);
+            sh = Math.min(1.24, sh + cone * 0.45 * Math.max(0, 1 - perpDist / 12));
+          }
+
+          const step = TEX / lineH;
+          let texPos = (drawStart - horizon + lineH / 2) * step;
+          for (let y = drawStart; y <= drawEnd; y++) {
+            const texY = Math.floor(texPos) & (TEX - 1);
+            texPos += step;
+            const c = wallTex[(texY << 6) + texX];
+            const r = Math.min(255, ((c & 255) * sh + fogR * (1 - Math.min(1, sh))) | 0);
+            const g = Math.min(255, (((c >> 8) & 255) * sh + fogG * (1 - Math.min(1, sh))) | 0);
+            const b = Math.min(255, (((c >> 16) & 255) * sh + fogB * (1 - Math.min(1, sh))) | 0);
+            frameBuf32[y * w + x] = (255 << 24) | (b << 16) | (g << 8) | r;
+          }
+        }
+
+        ctx.putImageData(frameImg, 0, 0);
+
+        // 3. Render 3D Sprites (Monsters, Accumulators, Batteries)
+        const sprites = [];
+        for (const it of state.items) {
+          if (!it.collected) sprites.push({ type: it.kind, obj: it, dist: Math.hypot(it.x - player.x, it.y - player.y) });
+        }
+        for (const m of state.monsters) {
+          sprites.push({ type: 'monster', obj: m, dist: Math.hypot(m.x - player.x, m.y - player.y) });
+        }
+        sprites.sort((a, b) => b.dist - a.dist);
+
+        const invDet = 1.0 / (planeX * dirY - dirX * planeY);
+
+        for (const sp of sprites) {
+          const sx = sp.obj.x - player.x;
+          const sy = sp.obj.y - player.y;
+          const transX = invDet * (dirY * sx - dirX * sy);
+          const transY = invDet * (-planeY * sx + planeX * sy);
+          if (transY <= 0.18 || transY > maxDist + 2) continue;
+
+          const screenX = Math.floor((w / 2) * (1 + transX / transY));
+          const isMon = sp.type === 'monster';
+          const spH = Math.abs(Math.floor((h / transY) * (isMon ? 0.92 : 0.42)));
+          const spW = Math.floor(spH * (isMon ? 0.56 : 0.78));
+          if (spW < 2) continue;
+
+          const startX = Math.max(0, Math.floor(screenX - spW / 2));
+          const endX = Math.min(w - 1, Math.floor(screenX + spW / 2));
+
+          ctx.save();
+          ctx.beginPath();
+          let visible = false;
+          for (let col = startX; col <= endX; col++) {
+            if (transY < zBuffer[col]) {
+              ctx.rect(col, 0, 1, h);
+              visible = true;
+            }
+          }
+          if (!visible) { ctx.restore(); continue; }
+          ctx.clip();
+
+          if (isMon) {
+            const m = sp.obj;
+            const topY = Math.floor(horizon - spH * 0.46);
+            const sway = Math.sin(m.animPhase * 6.5) * (spW * 0.08);
+            const bodyCol = m.flashHit > 0 ? '#ffffff' : '#09090d';
+
+            ctx.strokeStyle = bodyCol;
+            ctx.lineWidth = Math.max(2, spW * 0.09);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(screenX - spW * 0.12, topY + spH * 0.55);
+            ctx.lineTo(screenX - spW * 0.2 + sway, topY + spH * 0.96);
+            ctx.moveTo(screenX + spW * 0.12, topY + spH * 0.55);
+            ctx.lineTo(screenX + spW * 0.2 - sway, topY + spH * 0.96);
+            ctx.moveTo(screenX - spW * 0.15, topY + spH * 0.3);
+            ctx.lineTo(screenX - spW * 0.42 - sway, topY + spH * 0.62);
+            ctx.moveTo(screenX + spW * 0.15, topY + spH * 0.3);
+            ctx.lineTo(screenX + spW * 0.42 + sway, topY + spH * 0.62);
+            ctx.stroke();
+
+            ctx.fillStyle = bodyCol;
+            ctx.fillRect(screenX - spW * 0.18, topY + spH * 0.22, spW * 0.36, spH * 0.38);
+            ctx.beginPath();
+            ctx.arc(screenX + sway * 0.3, topY + spH * 0.14, spW * 0.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = m.fleeTimer > 0 ? '#38bdf8' : '#ef4444';
+            const eyeR = Math.max(1.5, spW * 0.045);
+            ctx.beginPath();
+            ctx.arc(screenX - spW * 0.07 + sway * 0.3, topY + spH * 0.13, eyeR, 0, Math.PI * 2);
+            ctx.arc(screenX + spW * 0.07 + sway * 0.3, topY + spH * 0.13, eyeR, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            const hover = Math.sin(nowSec * 3.6 + sp.obj.x + sp.obj.y) * (spH * 0.12);
+            const cy = Math.floor(horizon + (h / transY) * 0.18 - hover);
+            const isAcc = sp.type === 'accumulator';
+            const glowCol = isAcc ? 'rgba(56,189,248,0.5)' : 'rgba(250,204,21,0.5)';
+            const mainCol = isAcc ? '#06b6d4' : '#facc15';
+
+            const grad = ctx.createRadialGradient(screenX, cy, 1, screenX, cy, spH * 0.72);
+            grad.addColorStop(0, glowCol);
+            grad.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath(); ctx.arc(screenX, cy, spH * 0.72, 0, Math.PI * 2); ctx.fill();
+
+            const bw = spH * (isAcc ? 0.56 : 0.36);
+            const bh = spH * 0.52;
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(screenX - bw / 2, cy - bh / 2, bw, bh);
+            ctx.fillStyle = mainCol;
+            ctx.fillRect(screenX - bw / 2 + 2, cy - bh / 2 + bh * 0.22, bw - 4, bh * 0.72);
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillRect(screenX - bw * 0.28, cy - bh / 2 - bh * 0.12, bw * 0.56, bh * 0.12);
+          }
+          ctx.restore();
+        }
+
+        // 4. Handheld Flashlight Viewmodel
+        const bobX = Math.cos(player.bobPhase) * 6;
+        const bobY = Math.abs(Math.sin(player.bobPhase)) * 6;
+        ctx.save();
+        ctx.translate(w * 0.82 + bobX, h * 0.89 + bobY);
+        ctx.rotate(-0.35);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-13, -38, 26, 78);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(-17, -50, 34, 14);
+        if (lightOn) {
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(-13, -53, 26, 4);
+        }
+        ctx.restore();
+      }
+
+      // =====================================================================
+      // 9. COMPACT FOG-OF-WAR MINIMAP
+      // =====================================================================
+      function renderRadar() {
+        if (!state.showRadar) return;
+        const size = 92;
+        const S = state.mapSize;
+        const cell = size / S;
+        const o = state.office;
+
+        rCtx.fillStyle = '#06080c';
+        rCtx.fillRect(0, 0, size, size);
+
+        for (let y = 0; y < S; y++) {
+          for (let x = 0; x < S; x++) {
+            if (!state.explored[y][x]) continue;
+            const v = state.map[y][x];
+            if (x > o.minX && x < o.maxX && y > o.minY && y < o.maxY) rCtx.fillStyle = '#1d4ed8';
+            else if (v === 0) rCtx.fillStyle = '#1e293b';
+            else if (v === 4 || v === 5) rCtx.fillStyle = '#facc15';
+            else rCtx.fillStyle = '#64748b';
+            rCtx.fillRect(x * cell, y * cell, cell + 0.5, cell + 0.5);
+          }
+        }
+
+        for (const it of state.items) {
+          if (it.collected) continue;
+          const gx = Math.floor(it.x), gy = Math.floor(it.y);
+          if (state.explored[gy] && state.explored[gy][gx]) {
+            rCtx.fillStyle = it.kind === 'accumulator' ? '#06b6d4' : '#facc15';
+            rCtx.fillRect(it.x * cell - 1.4, it.y * cell - 1.4, 2.8, 2.8);
+          }
+        }
+
+        rCtx.fillStyle = '#ffffff';
+        rCtx.beginPath();
+        rCtx.arc(player.x * cell, player.y * cell, 2.2, 0, Math.PI * 2);
+        rCtx.fill();
+      }
+
+      // =====================================================================
+      // 10. MAIN SIMULATION LOOP (6-NIGHT SURVIVAL, 3D AUDIO & VISUAL THREAT)
+      // =====================================================================
+      function triggerGameOver() {
+        state.running = false;
+        state.paused = true;
+        if (document.pointerLockElement) document.exitPointerLock();
+        playScreech(0);
+        const js = document.getElementById('jumpscareOverlay');
+        js.style.opacity = '1';
+        setTimeout(() => {
+          js.style.opacity = '0';
+          document.getElementById('goStats').textContent =
+            `${state.cfg.name} (${state.cfg.diffLabel}) • Дожили до Ночи ${state.nightNum}/${TOTAL_NIGHTS} • Аккумуляторов: ${state.accumulatorsFound}`;
+          document.getElementById('gameOverModal').classList.remove('hidden');
+        }, 650);
+      }
+
+      function triggerVictory() {
+        state.running = false;
+        state.paused = true;
+        if (document.pointerLockElement) document.exitPointerLock();
+        playMorningChime();
+        const m = Math.floor(state.totalTime / 60);
+        const s = Math.floor(state.totalTime % 60);
+        document.getElementById('winMapName').textContent = `${state.cfg.name} (${state.cfg.diffLabel})`;
+        document.getElementById('winTime').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        document.getElementById('winAccs').textContent = state.accumulatorsFound;
+        document.getElementById('victoryModal').classList.remove('hidden');
+      }
+
+      function update(dt) {
+        if (!state.running || state.paused) return;
+
+        state.totalTime += dt;
+        state.phaseTimer += dt;
+
+        // 1. 6-Night Survival Cycle (Night -> Morning Respite -> Next Night)
+        if (state.phase === 'night') {
+          if (state.phaseTimer >= NIGHT_DURATION) {
+            if (state.nightNum >= TOTAL_NIGHTS) {
+              triggerVictory();
+              return;
+            }
+            state.phase = 'morning';
+            state.phaseTimer = 0;
+            state.warnedNight = false;
+            playMorningChime();
+            showToast(`🌅 НОЧЬ ${state.nightNum} ПРОЙДЕНА! Передышка — собери батарейки и аккумуляторы!`);
+          }
+        } else {
+          if (!state.warnedNight && state.phaseTimer >= MORNING_DURATION - 10) {
+            state.warnedNight = true;
+            playSpatialTone(620, 440, 0.25, 'square', 0.16, 0);
+            showToast('⚠️ 10 СЕКУНД ДО НОЧИ! Возвращайся в Офис к дверям!');
+          }
+          if (state.phaseTimer >= MORNING_DURATION) {
+            state.phase = 'night';
+            state.phaseTimer = 0;
+            state.nightNum++;
+            playSpatialTone(180, 75, 0.45, 'sawtooth', 0.24, 0);
+            showToast(`🌙 НОЧЬ ${state.nightNum}/${TOTAL_NIGHTS}! Бактерии вышли на охоту!`);
+          }
+        }
+
+        // 2. Energy Balance (Reduced Door Drain + High 2.0%/sec Flashlight Drain)
+        let doorDrain = state.phase === 'night' ? state.cfg.doorDrainBase : 0.05;
+        if (state.leftDoorClosed) doorDrain += state.cfg.doorDrainClosed;
+        if (state.rightDoorClosed) doorDrain += state.cfg.doorDrainClosed;
+
+        if (state.doorPower > 0) {
+          state.doorPower = Math.max(0, state.doorPower - doorDrain * dt);
+          if (state.doorPower === 0) {
+            if (state.leftDoorClosed || state.rightDoorClosed) {
+              state.leftDoorClosed = false;
+              state.rightDoorClosed = false;
+              updateDoorUI();
+            }
+            playPowerDown();
+            showToast('⚡ ЗАРЯД ДВЕРЕЙ 0%! Двери открылись — ищи голубой аккумулятор!');
+          }
+        }
+
+        if (player.flashlight && player.flashBattery > 0) {
+          player.flashBattery = Math.max(0, player.flashBattery - 2.0 * dt);
+          if (player.flashBattery === 0) {
+            player.flashlight = false;
+            showToast('🔋 Фонарик сел! Ищи жёлтую батарейку.');
+          }
+        }
+
+        // 3. Individual Item Respawn Timers (32s Battery, 42s Accumulator)
+        let anyRespawned = false;
+        for (const it of state.items) {
+          if (it.collected) {
+            it.respawnTimer -= dt;
+            if (it.respawnTimer <= 0 && Math.hypot(player.x - it.x, player.y - it.y) >= 1.8) {
+              it.collected = false;
+              it.respawnTimer = 0;
+              anyRespawned = true;
+            }
+          }
+        }
+        if (anyRespawned) {
+          showToast('🔋 В лабиринте восстановились батарейки!');
+        }
+
+        // 4. Player Movement
+        if (keys['ArrowLeft']) player.dir -= 2.2 * state.sensitivity * dt;
+        if (keys['ArrowRight']) player.dir += 2.2 * state.sensitivity * dt;
+
+        let fwd = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) - joy.y;
+        let str = (keys['KeyD'] ? 1 : 0) - (keys['KeyA'] ? 1 : 0) + joy.x;
+        const len = Math.hypot(fwd, str);
+        if (len > 0.05) {
+          const sprint = keys['ShiftLeft'] || keys['ShiftRight'] || touchSprint;
+          const spd = (sprint ? 4.45 : 3.0) * dt;
+          const nx = fwd / Math.max(1, len), ny = str / Math.max(1, len);
+          const dx = (Math.cos(player.dir) * nx - Math.sin(player.dir) * ny) * spd;
+          const dy = (Math.sin(player.dir) * nx + Math.cos(player.dir) * ny) * spd;
+          moveWithSlide(player, dx, dy, PLAYER_RADIUS);
+          revealFog();
+          player.bobPhase += dt * (sprint ? 13 : 9);
+          player.stepTimer -= dt * (sprint ? 1.4 : 1.0);
+          if (player.stepTimer <= 0) {
+            player.stepTimer = 0.45;
+            playSpatialTone(110 + Math.random() * 20, 52, 0.06, 'triangle', 0.05, 0);
+          }
+        }
+
+        // 5. Item Pickups
+        for (const it of state.items) {
+          if (it.collected) continue;
+          if (Math.hypot(player.x - it.x, player.y - it.y) < 0.65) {
+            it.collected = true;
+            if (it.kind === 'accumulator') {
+              it.respawnTimer = ACC_RESPAWN_SEC;
+              state.doorPower = Math.min(100, state.doorPower + 55);
+              state.accumulatorsFound++;
+              playSpatialTone(460, 920, 0.22, 'sine', 0.22, 0);
+              showToast('⚡ Аккумулятор +55% заряда дверей!');
+            } else {
+              it.respawnTimer = BAT_RESPAWN_SEC;
+              player.flashBattery = Math.min(100, player.flashBattery + 45);
+              player.flashlight = true;
+              playSpatialTone(520, 1040, 0.16, 'triangle', 0.18, 0);
+              showToast('🔋 Батарейка +45% заряда фонарика!');
+            }
+          }
+        }
+
+        // 6. Monster AI, 3D Spatial Audio & Visual Directional Threat Indicators
+        const lightOn = player.flashlight && player.flashBattery > 0;
+        const nightMult = 1 + (state.nightNum - 1) * 0.1;
+        const o = state.office;
+        let leftThreat = false, rightThreat = false;
+        let closestDanger = 99;
+        let edgeL = 0, edgeR = 0, edgeT = 0, edgeB = 0;
+
+        for (const m of state.monsters) {
+          m.animPhase += dt;
+          if (m.flashHit > 0) m.flashHit -= dt;
+          if (m.fleeTimer > 0) m.fleeTimer -= dt;
+
+          const distToPlayer = Math.hypot(player.x - m.x, player.y - m.y);
+          const angToMon = Math.atan2(m.y - player.y, m.x - player.x);
+          const relAng = Math.atan2(Math.sin(angToMon - player.dir), Math.cos(angToMon - player.dir));
+          const stereoPan = Math.sin(relAng); // -1 (left) to +1 (right)
+          const seesPlayer = distToPlayer < 10.5 && hasLOS(player.x, player.y, m.x, m.y);
+
+          // Chase growl when monster first spots player in direct LOS
+          if (seesPlayer && m.fleeTimer <= 0 && !m.spottedPlayer) {
+            m.spottedPlayer = true;
+            playChaseGrowl(stereoPan, Math.min(0.32, Math.max(0.08, (11 - distToPlayer) / 11 * 0.3)));
+          } else if (!seesPlayer || m.fleeTimer > 0) {
+            m.spottedPlayer = false;
+          }
+
+          // 3D Spatial Footsteps & Static Breathing within 11 tiles
+          if (distToPlayer < 11) {
+            m.stepSoundTimer -= dt * (m.fleeTimer > 0 ? 1.5 : 1.0);
+            if (m.stepSoundTimer <= 0) {
+              m.stepSoundTimer = Math.max(0.28, 0.65 - (11 - distToPlayer) * 0.03);
+              const vol = Math.pow(Math.max(0, 1 - distToPlayer / 11), 1.4) * 0.24;
+              playMonsterStep(stereoPan, vol);
+            }
+          }
+
+          // Visual Directional Threat Indicators (within 7.5 tiles, non-fleeing)
+          if (m.fleeTimer <= 0 && distToPlayer < 7.5) {
+            if (distToPlayer < closestDanger) closestDanger = distToPlayer;
+            const intensity = Math.min(1, (7.5 - distToPlayer) / 6.0);
+            if (Math.abs(relAng) > 2.25) {
+              edgeB = Math.max(edgeB, intensity);
+            } else if (Math.abs(relAng) < 0.65) {
+              edgeT = Math.max(edgeT, intensity);
+            } else if (relAng < 0) {
+              edgeL = Math.max(edgeL, intensity);
+            } else {
+              edgeR = Math.max(edgeR, intensity);
+            }
+          }
+
+          // Office door threat check
+          if (Math.hypot(m.x - (o.leftDoor.x - 0.5), m.y - (o.leftDoor.y + 0.5)) < 2.6) leftThreat = true;
+          if (Math.hypot(m.x - (o.rightDoor.x + 1.5), m.y - (o.rightDoor.y + 0.5)) < 2.6) rightThreat = true;
+
+          // Flashlight Burn Repel Mechanic
+          let beingLit = false;
+          if (lightOn && distToPlayer < 8.5 && seesPlayer && Math.abs(relAng) < 0.26) {
+            beingLit = true;
+            m.burnAcc += dt;
+            m.flashHit = 0.12;
+            if (m.burnAcc >= state.cfg.burnTime) {
+              if (m.fleeTimer <= 0.2) playScreech(stereoPan);
+              m.fleeTimer = state.cfg.fleeDur;
+              m.burnAcc = 0;
+              m.path = [];
+              m.pathTimer = 0;
+            }
+          }
+          if (!beingLit) m.burnAcc = Math.max(0, m.burnAcc - dt * 0.5);
+
+          // Catch Player Check
+          if (distToPlayer < 0.56 && m.fleeTimer <= 0 && seesPlayer) {
+            triggerGameOver();
+            return;
+          }
+
+          // Recompute BFS Path every ~0.6s
+          m.pathTimer -= dt;
+          if (m.pathTimer <= 0) {
+            m.pathTimer = 0.55 + Math.random() * 0.25;
+            const mx = Math.floor(m.x), my = Math.floor(m.y);
+            let gx = mx, gy = my;
+
+            if (m.fleeTimer > 0) {
+              let best = null, bestD = -1;
+              for (let k = 0; k < 6; k++) {
+                const c = state.openMazeCells[Math.floor(Math.random() * state.openMazeCells.length)];
+                if (!c) continue;
+                const d = Math.hypot(c.x - player.x, c.y - player.y);
+                if (d > bestD) { bestD = d; best = c; }
+              }
+              if (best) { gx = best.x; gy = best.y; }
+            } else if (state.phase === 'night') {
+              if (!isInsideOffice(player.x, player.y) && distToPlayer < 14) {
+                gx = Math.floor(player.x); gy = Math.floor(player.y);
+              } else if (isInsideOffice(m.x, m.y)) {
+                gx = Math.floor(player.x); gy = Math.floor(player.y);
+              } else {
+                const door = m.targetDoor === 'left' ? o.leftDoor : o.rightDoor;
+                const blocked = m.targetDoor === 'left' ? state.leftDoorClosed : state.rightDoorClosed;
+                if (blocked && Math.hypot(m.x - (door.x + 0.5), m.y - (door.y + 0.5)) < 2.2) {
+                  m.targetDoor = m.targetDoor === 'left' ? 'right' : 'left';
+                }
+                const targetD = m.targetDoor === 'left' ? o.leftDoor : o.rightDoor;
+                gx = targetD.x; gy = targetD.y;
+              }
+            } else {
+              // Morning Respite: retreat deeper into maze
+              if (Math.hypot(m.wanderCell.x + 0.5 - m.x, m.wanderCell.y + 0.5 - m.y) < 1.5 || isInsideOffice(m.wanderCell.x, m.wanderCell.y)) {
+                const farPool = state.openMazeCells.slice(0, Math.max(4, Math.floor(state.openMazeCells.length * 0.5)));
+                const c = farPool[Math.floor(Math.random() * farPool.length)];
+                if (c) m.wanderCell = { x: c.x, y: c.y };
+              }
+              gx = m.wanderCell.x; gy = m.wanderCell.y;
+            }
+
+            m.path = computeBFSPath(mx, my, gx, gy);
+          }
+
+          // Follow BFS Waypoint
+          let spd = (state.phase === 'night' ? state.cfg.monSpeedNight : state.cfg.monSpeedMorning) * nightMult;
+          if (m.fleeTimer > 0) spd = 3.35;
+          else if (beingLit) spd *= 0.45;
+
+          if (m.path.length > 0) {
+            const wp = m.path[0];
+            const dx = wp.x - m.x, dy = wp.y - m.y;
+            const d = Math.hypot(dx, dy);
+            if (d < 0.22) {
+              m.path.shift();
+            } else {
+              moveWithSlide(m, (dx / d) * spd * dt, (dy / d) * spd * dt, MONSTER_RADIUS);
+            }
+          }
+        }
+
+        // Apply Visual Threat Indicators & Danger Vignette
+        document.getElementById('edgeLeft').style.opacity = edgeL.toFixed(2);
+        document.getElementById('edgeRight').style.opacity = edgeR.toFixed(2);
+        document.getElementById('edgeTop').style.opacity = edgeT.toFixed(2);
+        document.getElementById('edgeBottom').style.opacity = edgeB.toFixed(2);
+        document.getElementById('dangerVignette').style.opacity =
+          closestDanger < 3.5 ? ((3.5 - closestDanger) / 3.5 * 0.85).toFixed(2) : '0';
+
+        const inOff = isInsideOffice(player.x, player.y);
+        document.getElementById('threatLeft').classList.toggle('hidden', !leftThreat || !inOff);
+        document.getElementById('threatRight').classList.toggle('hidden', !rightThreat || !inOff);
+
+        updateHudUI();
+      }
+
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        update(dt);
+        if (state.running) {
+          renderFrame(now / 1000);
+          renderRadar();
+        }
+        requestAnimationFrame(loop);
+      }
+
+      window.onload = () => {
+        requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
